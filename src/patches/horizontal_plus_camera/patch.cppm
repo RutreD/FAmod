@@ -10,12 +10,20 @@ public:
   inline static bool enabled_{true};
 
   [[nodiscard]] std::string_view Name() const noexcept override {
-    return tr("Hor+ World Camera");
+    return tr("Hor+ World Camera",
+              {{Language::Russian, "Hor+ камера мира"},
+               {Language::Chinese, "Hor+ 世界视角"}});
   }
 
   [[nodiscard]] std::string_view Description() const noexcept override {
-    return tr("Preserves the vanilla 4:3 vertical view while revealing more "
-              "world horizontally on widescreen and ultrawide viewports.");
+    return tr(
+        "Preserves the vanilla 4:3 vertical view while revealing more "
+        "world horizontally on widescreen and ultrawide viewports.",
+        {{Language::Russian,
+          "Сохраняет ванильный вертикальный обзор 4:3, расширяя горизонтальный "
+          "обзор на широкоформатных и ультрашироких экранах."},
+         {Language::Chinese,
+          "保留原版 4:3 垂直视野，并在宽屏和超宽屏上横向显示更多战场区域。"}});
   }
 
   void Apply() override;
