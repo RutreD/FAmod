@@ -2,6 +2,9 @@ module;
 #include <Windows.h>
 #include <imgui.h>
 #include <rcmp.hpp>
+#if defined(_DEBUG)
+#include <cstdio>
+#endif
 
 export module core.app;
 
@@ -21,7 +24,58 @@ import patch.reclaim_zoom;
 import patch.assist_construction;
 import patch.xact_clock;
 import patch.horizontal_plus_camera;
+import patch.borderless;
 import fa;
+
+namespace {
+
+#if defined(_DEBUG)
+void SetupConsole() {
+  if (!AllocConsole())
+    return;
+
+  FILE *f = nullptr;
+  freopen_s(&f, "CONOUT$", "w", stdout);
+  freopen_s(&f, "CONOUT$", "w", stderr);
+  freopen_s(&f, "CONIN$", "r", stdin);
+
+  std::cout.clear();
+  std::clog.clear();
+  std::cerr.clear();
+  std::cin.clear();
+
+  const HANDLE h_con_out =
+      CreateFileW(L"CONOUT$", GENERIC_READ | GENERIC_WRITE,
+                  FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING,
+                  FILE_ATTRIBUTE_NORMAL, nullptr);
+  const HANDLE h_con_in =
+      CreateFileW(L"CONIN$", GENERIC_READ | GENERIC_WRITE,
+                  FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING,
+                  FILE_ATTRIBUTE_NORMAL, nullptr);
+
+  SetStdHandle(STD_OUTPUT_HANDLE, h_con_out);
+  SetStdHandle(STD_ERROR_HANDLE, h_con_out);
+  SetStdHandle(STD_INPUT_HANDLE, h_con_in);
+
+  std::wcout.clear();
+  std::wclog.clear();
+  std::wcerr.clear();
+  std::wcin.clear();
+
+  SetConsoleOutputCP(CP_UTF8);
+  SetConsoleCP(CP_UTF8);
+
+  // Disable the close button on the console window to prevent accidental
+  // shutdown.
+  if (HWND hwnd = GetConsoleWindow()) {
+    if (HMENU menu = GetSystemMenu(hwnd, FALSE)) {
+      DeleteMenu(menu, SC_CLOSE, MF_BYCOMMAND);
+    }
+  }
+}
+#endif
+
+} // namespace
 
 export namespace core::app {
 
@@ -46,6 +100,7 @@ void Initialize() {
   registry.RegisterPatch<AssistConstructionOrdersPatch>();
   registry.RegisterPatch<XactClockPatch>();
   registry.RegisterPatch<HorizontalPlusCameraPatch>();
+  registry.RegisterPatch<BorderlessPatch>();
 
   registry.LoadAll(GetSettings());
   registry.ApplyAll();
@@ -88,6 +143,23 @@ void Initialize() {
 
   ImGuiHook::OnFrame += [] { core::ui::Render(); };
   ImGuiHook::D3D9::Install(ImGuiHook::D3D9::Method::EndScene);
+}
+
+void HookWinMain() {
+  // Moho WinMain (0x008D44A0). The CRT has finished and every static of the
+  // game is constructed by the time it runs, the loader lock is released, and
+  // no window / D3D device exists yet.
+  rcmp::hook_function<
+      0x008D44A0, rcmp::stdcall_t<int(HINSTANCE, HINSTANCE, LPSTR, int)>>(
+      [](auto original, HINSTANCE inst, HINSTANCE prev, LPSTR cmd,
+         int show) -> int {
+#if defined(_DEBUG)
+        SetupConsole();
+        std::println("FAmod loaded. Press \"~\" in-game to open the patch manager.");
+#endif
+        Initialize();
+        return original(inst, prev, cmd, show);
+      });
 }
 
 } // namespace core::app

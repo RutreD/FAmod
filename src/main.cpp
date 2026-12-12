@@ -1,7 +1,4 @@
 #include <Windows.h>
-#if defined(_DEBUG)
-#include <cstdio>
-#endif
 
 import std;
 import core.app;
@@ -47,82 +44,22 @@ enum class GameFlavor {
   return GameFlavor::Unknown;
 }
 
-#if defined(_DEBUG)
-void SetupConsole() {
-  if (!AllocConsole())
-    return;
-
-  FILE *f = nullptr;
-  freopen_s(&f, "CONOUT$", "w", stdout);
-  freopen_s(&f, "CONOUT$", "w", stderr);
-  freopen_s(&f, "CONIN$", "r", stdin);
-
-  std::cout.clear();
-  std::clog.clear();
-  std::cerr.clear();
-  std::cin.clear();
-
-  const HANDLE h_con_out =
-      CreateFileW(L"CONOUT$", GENERIC_READ | GENERIC_WRITE,
-                  FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING,
-                  FILE_ATTRIBUTE_NORMAL, nullptr);
-  const HANDLE h_con_in =
-      CreateFileW(L"CONIN$", GENERIC_READ | GENERIC_WRITE,
-                  FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING,
-                  FILE_ATTRIBUTE_NORMAL, nullptr);
-
-  SetStdHandle(STD_OUTPUT_HANDLE, h_con_out);
-  SetStdHandle(STD_ERROR_HANDLE, h_con_out);
-  SetStdHandle(STD_INPUT_HANDLE, h_con_in);
-
-  std::wcout.clear();
-  std::wclog.clear();
-  std::wcerr.clear();
-  std::wcin.clear();
-
-  SetConsoleOutputCP(CP_UTF8);
-  SetConsoleCP(CP_UTF8);
-
-  // Disable the close button on the console window to prevent accidental
-  // shutdown.
-  if (HWND hwnd = GetConsoleWindow()) {
-    if (HMENU menu = GetSystemMenu(hwnd, FALSE)) {
-      DeleteMenu(menu, SC_CLOSE, MF_BYCOMMAND);
-    }
-  }
-}
-#endif
-
-DWORD WINAPI MainThread(LPVOID /*param*/) {
-  Sleep(1000);
-
-#if defined(_DEBUG)
-  SetupConsole();
-#endif
-
-  const auto flavor = DetectGameFlavor();
-  if (flavor != GameFlavor::FAForever) {
-    const wchar_t *msg =
-        flavor == GameFlavor::Steam
-            ? L"Detected Steam version of Supreme Commander: Forged "
-              L"Alliance.\n\n"
-              L"FAmod is currently only compatible with FAForever (FAF).\n"
-              L"Please launch the game through the FAF Client."
-            : L"Detected unsupported game binary.\n\n"
-              L"FAmod is currently only compatible with FAForever (FAF).\n"
-              L"Please launch the game through the FAF Client.";
-
-    MessageBoxW(nullptr, msg, L"FAmod - Unsupported Game Version",
-                MB_OK | MB_ICONWARNING);
-    return 0;
-  }
-
-#if defined(_DEBUG)
-  std::println("FAmod loaded. Press \"~\" in-game to open the patch manager.");
-#endif
-
-  core::app::Initialize();
-
+// Unsupported binaries are never patched; just tell the user (from a thread,
+// never from DllMain itself).
+DWORD WINAPI UnsupportedGameThread(LPVOID param) {
+  const auto flavor =
+      static_cast<GameFlavor>(reinterpret_cast<std::uintptr_t>(param));
+  const wchar_t *msg =
+      flavor == GameFlavor::Steam
+          ? L"Detected Steam version of Supreme Commander: Forged "
+            L"Alliance.\n\n"
+            L"FAmod is currently only compatible with FAForever (FAF).\n"
+            L"Please launch the game through the FAF Client."
+          : L"Detected unsupported game binary.\n\n"
+            L"FAmod is currently only compatible with FAForever (FAF).\n"
+            L"Please launch the game through the FAF Client.";
+  MessageBoxW(nullptr, msg, L"FAmod - Unsupported Game Version",
+              MB_OK | MB_ICONWARNING);
   return 0;
 }
 
@@ -135,8 +72,16 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID /*reserved*/) {
     GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_PIN |
                            GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS,
                        reinterpret_cast<LPCWSTR>(hModule), &h_dummy);
-    if (const HANDLE hThread =
-            CreateThread(nullptr, 0, MainThread, hModule, 0, nullptr)) {
+
+    // Under the loader lock: only read PE headers and patch memory here.
+    const auto flavor = DetectGameFlavor();
+    if (flavor == GameFlavor::FAForever) {
+      core::app::HookWinMain();
+    } else if (const HANDLE hThread = CreateThread(
+                   nullptr, 0, UnsupportedGameThread,
+                   reinterpret_cast<LPVOID>(
+                       static_cast<std::uintptr_t>(flavor)),
+                   0, nullptr)) {
       CloseHandle(hThread);
     }
   }

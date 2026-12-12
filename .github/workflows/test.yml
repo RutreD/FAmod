@@ -41,8 +41,8 @@ jobs:
           build-cache-key: ${{ runner.os }}-xmake-build-${{ matrix.toolchain }}
 
       - name: Configure project
-        run: xmake f -p windows -a x86 -m release --toolchain=${{ matrix.toolchain }} --runtimes=MT -y -v
+        run: xmake f -p windows -a x86 -m release --toolchain=${{ matrix.toolchain }} --runtimes=MT -y
 
       - name: Build
-        run: xmake -v
+        run: xmake
 

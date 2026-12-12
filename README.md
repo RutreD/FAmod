@@ -66,21 +66,30 @@ To remove FAmod, simply delete `dsound.dll` and `famod_settings.json` from your 
 
 ---
 
-### 2. 🛡️ Range Ring Stencil Fix
+### 2. 🖥️ Borderless Window
+* **What it does**: Turns the game's Windowed mode into a true borderless fullscreen window covering the monitor, supporting live toggling without restarting the game.
+* **How it works**: Strips the window frame (`WS_POPUP`), stretches the window to the monitor bounds, and re-syncs the viewport and D3D9 device via the engine's own resize path (`0x008CDBE0`) while holding `sDeviceLock` so saved window preferences are not overwritten. Disabling the patch restores the original window style, size, position, and maximized state.
+* **Fullscreen mode handling**: An optional setting automatically switches Fullscreen mode to Windowed via `SC_PrimaryAdapter` when Borderless is enabled, and restores Fullscreen when the patch is turned off.
+* **Preview**:
+  ![Borderless Window](docs/screenshots/borderless.png)
+
+---
+
+### 3. 🛡️ Range Ring Stencil Fix
 * **What it does**: Fixes the game engine's internal stencil buffer overflow when rendering numerous overlapping range rings on screen. Eliminates visual artifacts and delivers an FPS boost.
 * **Preview**:
   ![Range Ring Stencil Fix](docs/screenshots/stencil_fix.png)
 
 ---
 
-### 3. 📶 Network Stats Colorizer
+### 4. 📶 Network Stats Colorizer
 * **What it does**: Color-codes player latency and ping in the in-game connectivity screen (green $\to$ yellow $\to$ red), allowing you to immediately spot lagging players or connectivity spikes.
 * **Preview**:
   ![Network Stats](docs/screenshots/network_stats.png)
 
 ---
 
-### 4. ❤️ Health Bars Visibility
+### 5. ❤️ Health Bars Visibility
 * **What it does**: Allows hiding health bars for full-health units (100% HP), keeping the battlefield visually clean and reducing draw overhead.
 * **Console variable**: `ren_FullHealth` (`true` / `false`)
 * **Preview**:
@@ -88,7 +97,7 @@ To remove FAmod, simply delete `dsound.dll` and `famod_settings.json` from your 
 
 ---
 
-### 5. 🗺️ Minimap Range Rings
+### 6. 🗺️ Minimap Range Rings
 * **What it does**: Allows toggling range rings on the minimap, keeping tactical radar views clean and uncluttered.
 * **Console variable**: `ren_MinimapRanges` (`true` / `false`)
 * **Preview**:
@@ -96,7 +105,7 @@ To remove FAmod, simply delete `dsound.dll` and `famod_settings.json` from your 
 
 ---
 
-### 6. 🏭 Factory Assist Orders
+### 7. 🏭 Factory Assist Orders
 * **What it does**: Allows factories to issue assist orders for produced units (including target assistance or ground rally points). Assisting another factory as the first command copies its build queue (can be disabled via a sub-setting to always issue unit-assist rally), while queuing with Shift sets produced units to assist it.
 * **Console variables**: `ui_ShareFactoryAssist`, `ui_ShareFactoryAssistDisableQueueCopy` (`true` / `false`)
 * **Preview**:
@@ -104,7 +113,7 @@ To remove FAmod, simply delete `dsound.dll` and `famod_settings.json` from your 
 
 ---
 
-### 7. 🏗️ Assist Construction Orders
+### 8. 🏗️ Assist Construction Orders
 * **What it does**: Allows engineers and ACUs to assist queued or unbuilt building blueprints (the semi-transparent ghosts/holograms in the build queue) by right-clicking on them directly, or by issuing explicit Repair orders on the blueprint.
 * **Why it matters**:
   - **In Vanilla FA**: Right-clicking on a blueprint ghost treats it as open ground and issues a Move command; explicit Repair commands on blueprint ghosts are simply ignored.
@@ -115,7 +124,7 @@ To remove FAmod, simply delete `dsound.dll` and `famod_settings.json` from your 
 
 ---
 
-### 8. 🎨 World Post-Processing
+### 9. 🎨 World Post-Processing
 * **What it does**: Adds a full ReShade-grade post-processing pipeline applied **only to the 3D world** (terrain, units, water, explosions), leaving strategic icons, health bars, and the entire game UI completely untouched. All effects run in a single fullscreen pass with a custom HLSL pixel shader compiled at runtime.
 * **Shader effects**:
   - **FXAA 3.11** — Edge-directed world-only anti-aliasing
@@ -139,18 +148,23 @@ To remove FAmod, simply delete `dsound.dll` and `famod_settings.json` from your 
 
 ---
 
-### 9. 📼 Replay Desync Fix
+### 10. 📼 Replay Desync Fix
 * **What it does**: Fixes a long-standing engine defect where replays desync on the tick after any player leaves or disconnects. In vanilla Forged Alliance, `CMDST_CommandSourceTerminated` clears the internal `hasCommandSource` flag in `CClientBase`, but the handler for `CMDST_SetCommandSource` never restores it. Because all player inputs during replay playback are funneled through a single `CReplayClient`, subsequent command packets in that beat are discarded, causing replays to permanently diverge. This patch restores the flag upon setting a command source and prevents the desynchronization.
 
 ---
 
-### 10. 🔍 Reclaim Prop Selection Zoom
+### 11. 🔍 Reclaim Prop Selection Zoom
 * **What it does**: Allows customizing the camera zoom distance threshold (default `150`, adjustable up to `999`) for selecting and issuing reclaim orders on props (trees, rocks, wreckage). Can affect framerate.
 
 ---
 
-### 11. 🔊 XACT Sound Clock Fix
+### 12. 🔊 XACT Sound Clock Fix
 * **What it does**: Fixes every sound playing only once per game launch when Windows has been running for 24.9 to 49.7 days (repeating every 49.7 days). The game's audio engine, `xactengine2_9.dll`, keeps its millisecond clock in 32 bits and compares it as a signed number, so a newly created engine never runs its cue update loop while the clock reads as negative. Cues never finish, and their instance limits block every replay. The patch rebases XACT's `QueryPerformanceCounter` to the moment it is applied, so the clock starts near zero every launch.
+
+---
+
+### 13. 🎥 Hor+ World Camera
+* **What it does**: Preserves the vanilla 4:3 vertical framing while revealing more of the battlefield horizontally on widescreen and ultrawide monitors (Hor+ projection instead of vanilla Vert-). Adjusts both the perspective projection and maximum camera zoom distance, with each split-screen viewport handled independently.
 
 ---
 

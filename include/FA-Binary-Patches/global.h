@@ -38,6 +38,7 @@ struct CAiBrainTypeInfo;
 struct CUIManager;
 struct EngineStats;
 struct WRenViewport;
+struct WSupComFrame;
 struct LuaState;
 struct Device;
 template <typename T> class shared_ptr;
@@ -79,7 +80,8 @@ struct GlobalRef {
 
   template <typename U>
   constexpr T& operator=(U&& val) const noexcept {
-    return (*reinterpret_cast<T*>(Addr) = static_cast<U&&>(val));
+    *reinterpret_cast<T*>(Addr) = static_cast<U&&>(val);
+    return *reinterpret_cast<T*>(Addr);
   }
 };
 
@@ -95,6 +97,9 @@ inline constexpr GlobalRef<EngineStats*, 0x10A67B8>            g_EngineStats{};
 inline constexpr GlobalRef<WRenViewport*, 0x10C7C28>           g_WRenViewport{};
 inline constexpr GlobalRef<LuaState*, 0x10A6478>               g_ConsoleLuaState{};
 inline constexpr GlobalRef<Device*, 0x0F8E284>                 g_Device{};
+inline constexpr GlobalRef<WSupComFrame*, 0x010A63B8>          g_MainWindow{};
+inline constexpr GlobalRef<WRenViewport*, 0x010A6428>          g_RenViewport{};
+inline constexpr GlobalRef<bool, 0x010A6477>                   g_DeviceLock{};
 
 // Engine functions mapped to game binary addresses
 inline const auto AbortF          = reinterpret_cast<void(__cdecl *)(const wchar_t *fmt, ...)>(0x9C4940);
@@ -102,6 +107,8 @@ inline const auto LogF            = reinterpret_cast<int(__cdecl *)(const char *
 inline const auto WarningF        = reinterpret_cast<int(__cdecl *)(const char *fmt, ...)>(0x937D30);
 inline const auto SpewF           = reinterpret_cast<int(__cdecl *)(const char *fmt, ...)>(0x937C30);
 inline const auto ConsoleLogF     = reinterpret_cast<int(__cdecl *)(const char *fmt, ...)>(0x41C990);
+inline const auto ConExecute      = reinterpret_cast<void(__cdecl *)(const char *command)>(0x0041CC90);
+inline const auto ApplyClientSize = reinterpret_cast<void(__fastcall *)(void *self, void *edx)>(0x008CDBE0);
 inline const auto FileWrite       = reinterpret_cast<int(__cdecl *)(int fileIndex, const char *str, int strlen)>(0xA9B4E6);
 inline const auto CopyToClipboard = reinterpret_cast<bool(__cdecl *)(const wchar_t *str)>(0x4F2730);
 inline const auto shi_new         = reinterpret_cast<void*(__cdecl *)(size_t size)>(0xA825B9);

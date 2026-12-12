@@ -54,10 +54,10 @@ jobs:
           -m ${{ inputs.mode || 'release' }}
           --runtimes=${{ inputs.runtimes || 'MT' }}
           --toolchain=msvc
-          -y -v
+          -y
 
       - name: Build
-        run: xmake -v
+        run: xmake
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v7

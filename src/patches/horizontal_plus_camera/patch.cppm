@@ -7,7 +7,7 @@ import std;
 
 export class HorizontalPlusCameraPatch : public IPatch {
 public:
-  inline static bool enabled_{true};
+  inline static bool enabled_{false};
 
   [[nodiscard]] std::string_view Name() const noexcept override {
     return tr("Hor+ World Camera",
