@@ -70,6 +70,7 @@ To remove FAmod, simply delete `dsound.dll` and `famod_settings.json` from your 
 * **What it does**: Turns the game's Windowed mode into a true borderless fullscreen window covering the monitor, supporting live toggling without restarting the game.
 * **How it works**: Strips the window frame (`WS_POPUP`), stretches the window to the monitor bounds, and re-syncs the viewport and D3D9 device via the engine's own resize path (`0x008CDBE0`) while holding `sDeviceLock` so saved window preferences are not overwritten. Disabling the patch restores the original window style, size, position, and maximized state.
 * **Fullscreen mode handling**: An optional setting automatically switches Fullscreen mode to Windowed via `SC_PrimaryAdapter` when Borderless is enabled, and restores Fullscreen when the patch is turned off.
+* **Dual / Multi-Monitor & Cursor Lock**: Optional settings to span the borderless window across horizontally aligned monitors (works best with matching monitor resolutions and in-game split-screen / UI Party; with *Only during match*, menus stay on one monitor and the window expands on `WLD_CreateSession` / shrinks back on `WLD_DestroySession`) and to lock the mouse cursor inside the window via `ClipCursor` while the game is focused.
 * **Preview**:
   ![Borderless Window](docs/screenshots/borderless.png)
 

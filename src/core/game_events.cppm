@@ -16,6 +16,7 @@ export namespace core::events {
 inline signal<void()> OnInit;
 inline signal<void(CUIManager *)> OnInitUIManager;
 inline signal<void(CWldSession *)> OnInitWldSession;
+inline signal<void()> OnDestroyWldSession;
 inline signal<void(fa::ConstMemBuffer *, const char *)> OnMemoryMapFile;
 
 void Initialize();
@@ -56,6 +57,12 @@ void Initialize() {
         }
         return res;
       });
+
+  // 4. Hook Moho::WLD_DestroySession (0x008972A0) - game session teardown
+  rcmp::hook_function<0x008972A0, rcmp::cdecl_t<void()>>([](auto original) {
+    original();
+    OnDestroyWldSession.emit();
+  });
 }
 
 } // namespace core::events

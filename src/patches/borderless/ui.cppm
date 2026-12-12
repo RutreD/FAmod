@@ -39,6 +39,58 @@ void BorderlessPatch::RenderUi() {
            "禁用时恢复全屏。"}})
           .c_str());
 
+  changed |= ImGui::Checkbox(
+      tr("Span across monitors",
+         {{Language::Russian, "Растянуть на несколько мониторов"},
+          {Language::Chinese, "跨越多个显示器"}}),
+      &span_monitors_);
+  ImGui::SetItemTooltip(
+      "%s",
+      tr("Stretches the borderless window across all horizontally aligned "
+         "monitors.",
+         {{Language::Russian,
+           "Растягивает окно без рамки на все мониторы, расположенные "
+           "горизонтально."},
+          {Language::Chinese, "将无边框窗口拉伸至所有横向排列的显示器。"}})
+          .c_str());
+
+  if (span_monitors_) {
+    ImGui::Indent();
+    changed |= ImGui::Checkbox(
+        tr("Only during match",
+           {{Language::Russian, "Только во время матча"},
+            {Language::Chinese, "仅在对局期间"}}),
+        &span_in_match_only_);
+    ImGui::SetItemTooltip(
+        "%s",
+        tr("Keeps the lobby and menus on one monitor, and expands across "
+           "monitors when a match starts.",
+           {{Language::Russian,
+             "Оставляет лобби и меню на одном мониторе, а на два монитора "
+             "разворачивает только при старте матча."},
+            {Language::Chinese,
+             "大厅和菜单保持在单个显示器上，仅在对局开始时扩展到多显示器。"}})
+            .c_str());
+    ImGui::Unindent();
+  }
+
+  changed |= ImGui::Checkbox(
+      tr("Lock cursor to game window",
+         {{Language::Russian, "Запирать курсор в окне игры"},
+          {Language::Chinese, "将光标锁定在游戏窗口内"}}),
+      &lock_cursor_);
+  ImGui::SetItemTooltip(
+      "%s",
+      tr("Confines the mouse cursor to the borderless window while the game "
+         "is active (useful for edge scrolling on multi-monitor setups).",
+         {{Language::Russian,
+           "Удерживает курсор мыши внутри окна без рамки, пока игра активна "
+           "(удобно для прокрутки краем экрана на нескольких мониторах)."},
+          {Language::Chinese,
+           "游戏处于活动状态时将鼠标光标限制在无边框窗口内"
+           "（方便多显示器环境下使用边缘滚动）。"}})
+          .c_str());
+
   if (changed)
     RequestUpdate();
 }
