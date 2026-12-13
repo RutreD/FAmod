@@ -58,10 +58,14 @@ void Initialize() {
         return res;
       });
 
-  // 4. Hook Moho::WLD_DestroySession (0x008972A0) - game session teardown
-  rcmp::hook_function<0x008972A0, rcmp::cdecl_t<void()>>([](auto original) {
+  // 4. Hook Moho::WLD_Teardown (0x0088C860) - game session teardown
+  // (WLD_DestroySession at 0x008972A0 is inlined here and has no callers)
+  rcmp::hook_function<0x0088C860, rcmp::cdecl_t<void()>>([](auto original) {
+    const bool had_session = fa::g_CWldSession.get() != nullptr;
     original();
-    OnDestroyWldSession.emit();
+    if (had_session) {
+      OnDestroyWldSession.emit();
+    }
   });
 }
 

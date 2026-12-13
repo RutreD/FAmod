@@ -22,6 +22,30 @@ void BorderlessPatch::RenderUi() {
            "在窗口模式下切换无边框全屏，并在关闭时恢复原窗口。"}})
           .c_str());
 
+  if (enabled_) {
+    ImGui::Indent();
+    changed |= ImGui::Checkbox(
+        tr("Only during match (disable in lobby)##Borderless",
+           {{Language::Russian,
+             "Только во время матча (выкл. в лобби)##Borderless"},
+            {Language::Chinese, "仅在对局期间（大厅中禁用）##Borderless"}}),
+        &in_match_only_);
+    ImGui::SetItemTooltip(
+        "%s",
+        tr("Keeps the game in its normal window while in menus and lobby, "
+           "switches to borderless when a match starts, and restores the "
+           "window when the match ends.",
+           {{Language::Russian,
+             "Оставляет игру в обычном окне в меню и лобби, включает режим "
+             "без рамки при старте матча и возвращает окно после выхода из "
+             "матча."},
+            {Language::Chinese,
+             "在菜单和大厅中保持正常窗口模式，对局开始时切换为无边框，"
+             "对局结束后恢复窗口。"}})
+            .c_str());
+    ImGui::Unindent();
+  }
+
   changed |= ImGui::Checkbox(
       tr("Switch Fullscreen to Windowed automatically",
          {{Language::Russian, "Переключать из полноэкранного режима"},
@@ -54,12 +78,12 @@ void BorderlessPatch::RenderUi() {
           {Language::Chinese, "将无边框窗口拉伸至所有横向排列的显示器。"}})
           .c_str());
 
-  if (span_monitors_) {
+  if (span_monitors_ && !in_match_only_) {
     ImGui::Indent();
     changed |= ImGui::Checkbox(
-        tr("Only during match",
-           {{Language::Russian, "Только во время матча"},
-            {Language::Chinese, "仅在对局期间"}}),
+        tr("Only during match##Span",
+           {{Language::Russian, "Только во время матча##Span"},
+            {Language::Chinese, "仅在对局期间##Span"}}),
         &span_in_match_only_);
     ImGui::SetItemTooltip(
         "%s",

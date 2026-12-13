@@ -10,6 +10,7 @@ import imgui_hook;
 export class BorderlessPatch : public IPatch {
 public:
   inline static bool enabled_{true};
+  inline static bool in_match_only_{false};
   inline static bool auto_switch_fullscreen_{false};
   inline static bool span_monitors_{false};
   inline static bool span_in_match_only_{true};
@@ -40,6 +41,7 @@ public:
 
   void BindSettings(SettingsBinder &b) override {
     b.Bind("Borderless.enabled", enabled_, true);
+    b.Bind("Borderless.inMatchOnly", in_match_only_, false);
     b.Bind("Borderless.autoSwitchFullscreen", auto_switch_fullscreen_, false);
     b.Bind("Borderless.spanMonitors", span_monitors_, false);
     b.Bind("Borderless.spanInMatchOnly", span_in_match_only_, true);
@@ -54,7 +56,6 @@ constexpr LONG kFrameBits = WS_CAPTION | WS_THICKFRAME | WS_SYSMENU |
 
 bool g_applied = false;
 bool g_busy = false;
-bool g_in_match = false;
 bool g_was_fullscreen = false;
 bool g_cursor_clipped = false;
 std::string g_fullscreen_arg;
@@ -75,9 +76,18 @@ void SyncEngineToWindow() {
   fa::g_DeviceLock = false;
 }
 
+[[nodiscard]] bool InMatch() noexcept {
+  return fa::g_CWldSession.get() != nullptr;
+}
+
+[[nodiscard]] bool ShouldBeActive() noexcept {
+  return BorderlessPatch::enabled_ &&
+         (!BorderlessPatch::in_match_only_ || InMatch());
+}
+
 [[nodiscard]] bool ShouldSpan() noexcept {
   return BorderlessPatch::span_monitors_ &&
-         (!BorderlessPatch::span_in_match_only_ || g_in_match);
+         (!BorderlessPatch::span_in_match_only_ || InMatch());
 }
 
 struct SpanState {
@@ -110,7 +120,7 @@ BOOL CALLBACK EnumSpanMonitorsProc(HMONITOR, HDC, LPRECT r, LPARAM lp) {
 }
 
 void UpdateCursorClip(HWND hwnd, bool active) noexcept {
-  if (BorderlessPatch::enabled_ && BorderlessPatch::lock_cursor_ && g_applied &&
+  if (ShouldBeActive() && BorderlessPatch::lock_cursor_ && g_applied &&
       active && !IsIconic(hwnd)) {
     RECT r{};
     GetWindowRect(hwnd, &r);
@@ -129,12 +139,12 @@ void UpdateCursorClip(HWND hwnd, bool active) noexcept {
 
 [[nodiscard]] bool NeedsWork(HWND hwnd, LONG style) noexcept {
   if (g_applied) {
-    if (!BorderlessPatch::enabled_ || style != g_our_style)
+    if (!ShouldBeActive() || style != g_our_style)
       return true;
     const RECT target = GetTargetRect(hwnd);
     return !EqualRect(&g_applied_rect, &target);
   }
-  if (!BorderlessPatch::enabled_ || IsIconic(hwnd))
+  if (!ShouldBeActive() || IsIconic(hwnd))
     return false;
   if ((style & WS_CAPTION) == WS_CAPTION && !(style & WS_POPUP))
     return true;
@@ -237,7 +247,7 @@ bool OnWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM) {
     g_was_fullscreen = false;
     g_applied_rect = {};
     UpdateCursorClip(hwnd, false);
-  } else if (BorderlessPatch::enabled_) {
+  } else if (ShouldBeActive()) {
     if (!g_applied) {
       if (IsFullscreen(hwnd, style))
         SwitchFullscreenToWindowed(hwnd);
@@ -268,13 +278,11 @@ void BorderlessPatch::Apply() {
     return OnWndProc(h, m, w, l);
   };
   core::events::OnInitWldSession += [](auto *) {
-    g_in_match = true;
-    if (span_monitors_ && span_in_match_only_)
+    if (enabled_ && (in_match_only_ || (span_monitors_ && span_in_match_only_)))
       RequestUpdate();
   };
   core::events::OnDestroyWldSession += [] {
-    g_in_match = false;
-    if (span_monitors_ && span_in_match_only_)
+    if (enabled_ && (in_match_only_ || (span_monitors_ && span_in_match_only_)))
       RequestUpdate();
   };
 }
